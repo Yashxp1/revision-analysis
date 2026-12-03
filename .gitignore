@@ -1,0 +1,19 @@
+# Local uploads and generated analysis results
+server/.local/
+
+# Python environments and generated files
+.venv/
+**/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Frontend build artifacts
+node_modules/
+.next/
+
+# Local editor and environment settings
+.env
+.env.*
+!.env.example
+
