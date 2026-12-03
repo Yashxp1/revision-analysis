@@ -1,0 +1,23 @@
+{
+  "drawing_id": "A-102",
+  "cases": [
+    {
+      "original": "original.pdf",
+      "revised": "original.pdf",
+      "expected": "No changes"
+    },
+    {
+      "original": "original.pdf",
+      "revised": "shifted-unchanged.pdf",
+      "expected": "No content changes after alignment"
+    },
+    {
+      "original": "original.pdf",
+      "revised": "revised.pdf",
+      "expected": "Door D-204 clear opening note changes from 900 mm to 800 mm"
+    }
+  ],
+  "supporting_document": "specification.pdf",
+  "potential_conflict": "The specification still lists D-204 as 900 mm",
+  "potential_impact": "Review the D-204 door set before the planned order"
+}
