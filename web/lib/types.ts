@@ -20,3 +20,9 @@ export type ComparisonResult = {
 };
 
 export type AnalysisResult = UploadResult & ComparisonResult;
+
+export type QuestionAnswer = {
+  answer: string;
+  evidence: string[];
+  uncertain: boolean;
+};

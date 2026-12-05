@@ -1,4 +1,4 @@
-import type { ComparisonResult, UploadResult } from "./types";
+import type { ComparisonResult, QuestionAnswer, UploadResult } from "./types";
 
 async function parseResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
@@ -32,6 +32,20 @@ export async function compareAnalysis(runId: string): Promise<ComparisonResult> 
   return parseResponse<ComparisonResult>(
     await fetch(`/api/analyses/${encodeURIComponent(runId)}/compare`, {
       method: "POST",
+    }),
+  );
+}
+
+export async function askAboutChange(
+  runId: string,
+  changeId: number,
+  question: string,
+): Promise<QuestionAnswer> {
+  return parseResponse<QuestionAnswer>(
+    await fetch(`/api/analyses/${encodeURIComponent(runId)}/questions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ change_id: changeId, question }),
     }),
   );
 }

@@ -2,8 +2,8 @@
 
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Image from "next/image";
-import { compareAnalysis, uploadAnalysis } from "@/lib/api";
-import type { AnalysisResult, Change } from "@/lib/types";
+import { askAboutChange, compareAnalysis, uploadAnalysis } from "@/lib/api";
+import type { AnalysisResult, Change, QuestionAnswer } from "@/lib/types";
 
 type Stage = "idle" | "uploading" | "comparing";
 type View = "overlay" | "side-by-side";
@@ -84,10 +84,44 @@ export function AnalysisWorkspace() {
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [view, setView] = useState<View>("overlay");
+  const [question, setQuestion] = useState("");
+  const [answers, setAnswers] = useState<Record<number, QuestionAnswer>>({});
+  const [askingId, setAskingId] = useState<number | null>(null);
+  const [questionError, setQuestionError] = useState<string | null>(null);
   const supportingInput = useRef<HTMLInputElement>(null);
 
   const busy = stage !== "idle";
   const selected = result?.changes.find((change) => change.id === selectedId) ?? null;
+  const selectedAnswer = selectedId === null ? null : answers[selectedId];
+
+  function selectChange(id: number) {
+    setSelectedId(id);
+    setQuestion("");
+    setQuestionError(null);
+  }
+
+  async function handleQuestion(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = question.trim();
+    if (!result || selectedId === null || text.length < 3 || askingId !== null) return;
+
+    const changeId = selectedId;
+    setAskingId(changeId);
+    setQuestionError(null);
+    setAnswers((current) => {
+      const next = { ...current };
+      delete next[changeId];
+      return next;
+    });
+    try {
+      const answer = await askAboutChange(result.run_id, changeId, text);
+      setAnswers((current) => ({ ...current, [changeId]: answer }));
+    } catch (cause) {
+      setQuestionError(cause instanceof Error ? cause.message : "Could not answer this question.");
+    } finally {
+      setAskingId(null);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -104,6 +138,9 @@ export function AnalysisWorkspace() {
     setError(null);
     setResult(null);
     setSelectedId(null);
+    setAnswers({});
+    setQuestion("");
+    setQuestionError(null);
     try {
       setStage("uploading");
       const upload = await uploadAnalysis(original, revised, supporting);
@@ -242,7 +279,7 @@ export function AnalysisWorkspace() {
                           type="button"
                           className={`change-box ${selectedId === change.id ? "change-box-active" : ""}`}
                           style={{ left: `${change.bbox.x * 100}%`, top: `${change.bbox.y * 100}%`, width: `${change.bbox.width * 100}%`, height: `${change.bbox.height * 100}%` }}
-                          onClick={() => setSelectedId(change.id)}
+                          onClick={() => selectChange(change.id)}
                           aria-label={`Select ${changeName(change)}`}
                           aria-pressed={selectedId === change.id}
                           title={changeName(change)}
@@ -266,7 +303,7 @@ export function AnalysisWorkspace() {
                   <div className="findings-layout">
                     <div className="findings-list" aria-label="Detected changes">
                       {result.changes.map((change) => (
-                        <button key={change.id} type="button" className={`finding-item ${selectedId === change.id ? "finding-item-active" : ""}`} onClick={() => { setSelectedId(change.id); setView("overlay"); }} aria-pressed={selectedId === change.id}>
+                        <button key={change.id} type="button" className={`finding-item ${selectedId === change.id ? "finding-item-active" : ""}`} onClick={() => { selectChange(change.id); setView("overlay"); }} aria-pressed={selectedId === change.id}>
                           <span className="finding-number">{String(change.id).padStart(2, "0")}</span>
                           <span><strong>{changeName(change)}</strong><small>{change.changed_pixels.toLocaleString()} changed pixels</small></span>
                           <span className="finding-arrow" aria-hidden="true">↗</span>
@@ -278,6 +315,39 @@ export function AnalysisWorkspace() {
                       <h4>{selected ? changeName(selected) : "Select a change"}</h4>
                       <p>{selected ? "This area differs between the aligned drawings. Inspect the overlay and both source pages to confirm the actual design change." : "Choose a detected region to inspect it."}</p>
                       {selected && <div className="detail-meta"><span>POSITION</span><strong>{percentage(selected.bbox.x)} from left · {percentage(selected.bbox.y)} from top</strong></div>}
+                      {selected && (
+                        <div className="question-panel">
+                          <form onSubmit={handleQuestion}>
+                            <label htmlFor="change-question">Ask about this change</label>
+                            <textarea
+                              id="change-question"
+                              value={question}
+                              onChange={(event) => setQuestion(event.target.value)}
+                              placeholder="What visibly changed here?"
+                              maxLength={500}
+                              rows={3}
+                            />
+                            <button type="submit" disabled={question.trim().length < 3 || askingId !== null || busy}>
+                              {askingId === selected.id ? "Asking Gemini…" : "Ask Gemini"}
+                            </button>
+                          </form>
+                          {questionError && <p className="question-error" role="alert">{questionError}</p>}
+                          {selectedAnswer && (
+                            <div className="question-answer" aria-live="polite">
+                              <span className="detail-kicker">GEMINI INTERPRETATION</span>
+                              <p>{selectedAnswer.answer}</p>
+                              {selectedAnswer.evidence.length > 0 && (
+                                <>
+                                  <strong>Visible evidence</strong>
+                                  <ul>{selectedAnswer.evidence.map((item, index) => <li key={index}>{item}</li>)}</ul>
+                                </>
+                              )}
+                              {selectedAnswer.uncertain && <span className="answer-uncertain">Needs human review</span>}
+                              <small>Based on the drawing crops only. Supporting PDFs are not included in this answer.</small>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 ) : <div className="no-changes">No visual changes were detected after alignment. Review both drawings to confirm.</div>}

@@ -26,4 +26,5 @@ Upload `samples/original.pdf` and `samples/revised.pdf` from the repository root
 - Visual changes are detected by the backend and shown as selectable regions on the aligned overlay.
 - Red marks removed or lighter pixels; green marks added or darker pixels.
 - The result is not persisted in the browser after refresh. Uploaded files and generated results remain in the backend's local run directory.
-- AI interpretations, cross-document conflicts, and downstream impacts are later MVP steps.
+- A selected change can be sent to Gemini for a visual interpretation. Run FastAPI with `uv run --env-file .env fastapi dev app/main.py` and set `GEMINI_API_KEY` in `server/.env`.
+- Cross-document conflicts and downstream impacts are later MVP steps. Supporting PDFs are not sent to Gemini yet.
