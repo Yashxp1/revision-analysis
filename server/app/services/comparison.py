@@ -7,7 +7,6 @@ import pymupdf
 
 DPI = 150
 
-
 def render_gray(pdf_path: Path) -> np.ndarray:
     with pymupdf.open(pdf_path) as pdf:
         pix = pdf[0].get_pixmap(
@@ -19,7 +18,6 @@ def render_gray(pdf_path: Path) -> np.ndarray:
     return (
         np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width).copy()
     )
-
 
 def compare_drawings(run_dir: Path) -> dict:
     before = render_gray(run_dir / "original.pdf")
@@ -92,7 +90,7 @@ def compare_drawings(run_dir: Path) -> dict:
     count, _, stats, _ = cv2.connectedComponentsWithStats(grouped)
     boxes = []
 
-    for index in range(1, count):  # 0 is the background
+    for index in range(1, count):
         x, y, box_width, box_height, _ = stats[index]
         changed_pixels = np.count_nonzero(
             changed[y : y + box_height, x : x + box_width]
@@ -119,6 +117,10 @@ def compare_drawings(run_dir: Path) -> dict:
 
     if not cv2.imwrite(str(run_dir / "overlay.png"), overlay):
         raise RuntimeError("Could not save comparison overlay")
+    if not cv2.imwrite(str(run_dir / "original_render.png"), before):
+        raise RuntimeError("Could not save original drawing render")
+    if not cv2.imwrite(str(run_dir / "revised_aligned.png"), aligned):
+        raise RuntimeError("Could not save aligned drawing render")
 
     result = {
         "image_width": width,

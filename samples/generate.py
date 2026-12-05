@@ -9,7 +9,6 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.pdfgen import canvas
 
-
 HERE = Path(__file__).resolve().parent
 PAGE_SIZE = landscape(A4)
 TEAL = colors.HexColor("#087F82")
@@ -18,7 +17,7 @@ GRAY = colors.HexColor("#53636A")
 
 def heading(pdf: canvas.Canvas, subtitle: str) -> None:
     pdf.setFillColor(TEAL)
-    pdf.rect(0, PAGE_SIZE[1] - 9, PAGE_SIZE[0], 9, fill=1, stroke=0)
+    pdf.rect(58, PAGE_SIZE[1] - 24, PAGE_SIZE[0] - 116, 6, fill=1, stroke=0)
     pdf.setFont("Helvetica-Bold", 20)
     pdf.drawString(58, 540, "SYNTHETIC LEVEL 2 FLOOR PLAN")
     pdf.setFillColor(GRAY)
@@ -40,7 +39,6 @@ def drawing(path: Path, door_width_mm: int, shift_pt: int = 0) -> None:
     pdf.line(510, 132, 510, 480)
     pdf.line(80, 300, 285, 300)
     pdf.line(510, 300, 760, 300)
-    # The gap in this partition represents door D-204.
     pdf.line(285, 300, 360, 300)
     pdf.line(418, 300, 510, 300)
     pdf.line(360, 300, 360, 355)
