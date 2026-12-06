@@ -6,8 +6,8 @@ from pathlib import Path
 from uuid import UUID
 
 import cv2
+import httpx
 from fastapi import APIRouter, HTTPException
-from google import genai
 from pydantic import BaseModel, Field, ValidationError
 
 router = APIRouter()
@@ -82,9 +82,6 @@ def ask_question(run_id: str, request: QuestionRequest) -> QuestionAnswer:
     if change is None:
         raise HTTPException(404, "Change ID not found in this analysis")
 
-    if not os.getenv("GEMINI_API_KEY"):
-        raise HTTPException(503, "GEMINI_API_KEY is not configured")
-
     original_image = crop_as_base64(
         run_dir / "original_render.png", change["bbox"]
     )
@@ -103,56 +100,32 @@ def ask_question(run_id: str, request: QuestionRequest) -> QuestionAnswer:
         f"Question: {request.question}"
     )
 
-    try:
-        with genai.Client() as client:
-            interaction = client.interactions.create(
-                model=os.getenv("GEMINI_MODEL", "gemini-4-hydrogen"),
-                input=[
-                    {"type": "text", "text": prompt},
-                    {"type": "text", "text": "Original drawing:"},
-                    {
-                        "type": "image",
-                        "data": original_image,
-                        "mime_type": "image/png",
-                    },
-                    {"type": "text", "text": "Revised drawing:"},
-                    {
-                        "type": "image",
-                        "data": revised_image,
-                        "mime_type": "image/png",
-                    },
-                ],
-                response_format={
-                    "type": "text",
-                    "mime_type": "application/json",
-                    "schema": QuestionAnswer.model_json_schema(),
-                },
-                timeout=30.0,
-            )
-        return QuestionAnswer.model_validate_json(interaction.output_text)
-    except Exception as exc:
-        status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
-        kind = type(exc).__name__
-        message = str(exc)
-        secret = os.getenv("GEMINI_API_KEY", "")
-        if secret:
-            message = message.replace(secret, "[REDACTED]")
-        logger.error("Gemini question failed: %s status=%s: %s", kind, status, message)
+    payload = {
+        "model": os.getenv("OLLAMA_MODEL", "qwen3-vl:4b-instruct"),
+        "messages": [{"role": "user", "content": prompt, "images": [original_image, revised_image]}],
+        "format": QuestionAnswer.model_json_schema(),
+        "stream": False,
+        "options": {"num_ctx": 4096, "temperature": 0},
+    }
+    url = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/") + "/api/chat"
 
-        if status == 404:
-            detail = "Gemini model unavailable. Check GEMINI_MODEL."
-        elif status in (401, 403):
-            detail = "Gemini API access denied. Check the key and model access."
-        elif status == 429:
-            detail = "Gemini rate limit reached. Retry shortly."
-        elif status == 503:
-            detail = "Gemini is temporarily busy. Try again shortly."
-        elif kind == "APITimeoutError":
-            detail = "Gemini request timed out. Retry shortly."
-        elif kind == "APIConnectionError":
-            detail = "Could not connect to Gemini. Check network access."
-        elif isinstance(exc, ValidationError):
-            detail = "Gemini returned an answer in an unexpected format."
-        else:
-            detail = f"Gemini question failed ({kind}). Check the server log."
+    try:
+        with httpx.Client(timeout=120.0, trust_env=False) as client:
+            response = client.post(url, json=payload)
+            response.raise_for_status()
+        return QuestionAnswer.model_validate_json(response.json()["message"]["content"])
+    except httpx.ConnectError as exc:
+        raise HTTPException(503, "Ollama is not running. Start the Ollama app.") from exc
+    except httpx.TimeoutException as exc:
+        raise HTTPException(504, "Ollama took too long to answer. Try again.") from exc
+    except httpx.HTTPStatusError as exc:
+        logger.error("Ollama request failed: status=%s body=%s", exc.response.status_code, exc.response.text[:500])
+        detail = (
+            "Ollama model is unavailable. Run: ollama pull qwen3-vl:4b-instruct"
+            if exc.response.status_code == 404
+            else "Ollama could not answer. Check the backend log."
+        )
         raise HTTPException(502, detail) from exc
+    except (ValidationError, KeyError, ValueError) as exc:
+        logger.error("Ollama returned an invalid answer: %s", exc)
+        raise HTTPException(502, "Ollama returned an answer in an unexpected format.") from exc
