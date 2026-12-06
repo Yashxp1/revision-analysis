@@ -328,13 +328,13 @@ export function AnalysisWorkspace() {
                               rows={3}
                             />
                             <button type="submit" disabled={question.trim().length < 3 || askingId !== null || busy}>
-                              {askingId === selected.id ? "Asking Gemini…" : "Ask Gemini"}
+                              {askingId === selected.id ? "Analyzing locally…" : "Ask local model"}
                             </button>
                           </form>
                           {questionError && <p className="question-error" role="alert">{questionError}</p>}
                           {selectedAnswer && (
                             <div className="question-answer" aria-live="polite">
-                              <span className="detail-kicker">GEMINI INTERPRETATION</span>
+                              <span className="detail-kicker">LOCAL MODEL INTERPRETATION</span>
                               <p>{selectedAnswer.answer}</p>
                               {selectedAnswer.evidence.length > 0 && (
                                 <>
