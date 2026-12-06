@@ -1,11 +1,12 @@
 # Construction Revision Intelligence MVP
 
-A focused prototype for comparing two versions of a single-page architectural drawing. It uploads PDFs, renders drawing previews, aligns the pages, and returns changed regions with a red/green overlay. Later steps will interpret changes and compare them with supporting documents.
+A focused prototype for comparing two versions of a single-page architectural drawing. It uploads PDFs, renders drawing previews, aligns the pages, returns changed regions with a red/green overlay, and answers questions about a selected change using a local Ollama vision model. Supporting-document analysis is a later step.
 
 ## Repository layout
 
 - `server/app/api/analyses.py` - upload, preview, and comparison routes.
 - `server/app/services/comparison.py` - PDF rendering, alignment, and visual difference detection.
+- `server/app/api/questions.py` - local vision questions about selected changes.
 - `web/` - Next.js upload and comparison interface.
 - `server/.local/runs/` - local analysis files generated at runtime; ignored by Git.
 - `samples/` - synthetic PDFs and expected outcomes for development and demonstration.
@@ -21,6 +22,8 @@ uv run uvicorn app.main:app --reload
 ```
 
 Open `http://127.0.0.1:8000/docs`. For API details, see [server/README.md](server/README.md).
+
+For visual questions, start Ollama and pull `qwen3-vl:4b-instruct` before asking about a detected region.
 
 ## Run the frontend
 

@@ -9,6 +9,14 @@ uv run uvicorn app.main:app --reload
 
 Interactive API documentation is at `http://127.0.0.1:8000/docs`.
 
+To answer questions about a detected change, run Ollama locally and install the vision model:
+
+```powershell
+ollama pull qwen3-vl:4b-instruct
+```
+
+Ollama normally serves `http://127.0.0.1:11434`. Set `OLLAMA_URL` or `OLLAMA_MODEL` in the backend environment to change the address or model. The Gemini API key is no longer used.
+
 ## Current endpoints
 
 | Method | Path | Purpose |
@@ -18,6 +26,7 @@ Interactive API documentation is at `http://127.0.0.1:8000/docs`.
 | `GET` | `/api/analyses/{run_id}/previews/revised` | Render the revised drawing as PNG. |
 | `POST` | `/api/analyses/{run_id}/compare` | Align the drawings and return normalized change boxes and an overlay URL. |
 | `GET` | `/api/analyses/{run_id}/overlay` | Return the red/green comparison PNG after comparison. |
+| `POST` | `/api/analyses/{run_id}/questions` | Answer a question about one detected change using two aligned drawing crops and the local vision model. Body: `{"change_id": 1, "question": "What changed?"}`. |
 
 Uploaded PDFs and generated results live under `.local/runs/` and are ignored by Git. The API currently works synchronously and keeps no database or accounts. The supporting PDFs are stored for a later retrieval phase; they do not affect comparison yet.
 
