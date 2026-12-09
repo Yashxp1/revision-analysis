@@ -179,12 +179,12 @@ export function AnalysisWorkspace() {
           <span className="brand-mark" aria-hidden="true"><span /></span>
           <span>REVISION<span className="brand-light">INTELLIGENCE</span></span>
         </div>
-        <div className="topbar-right">
-          <span className="status-dot" aria-hidden="true" />
-          <span>LOCAL MVP</span>
+        {/* <div className="topbar-right"> */}
+          {/* <span className="status-dot" aria-hidden="true" /> */}
+          {/* <span>LOCAL MVP</span> */}
           <span className="topbar-divider" />
-          <span>Drawing comparison</span>
-        </div>
+          {/* <span>Drawing comparison</span> */}
+        {/* </div> */}
       </header>
 
       <main className="main-content">
