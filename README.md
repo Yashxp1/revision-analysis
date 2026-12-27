@@ -1,6 +1,14 @@
 # Construction Revision Intelligence MVP
 
+[Watch the demo video](https://youtu.be/eiw3mebC2Ik)
+
 A focused prototype for comparing two versions of a single-page architectural drawing. It uploads PDFs, renders drawing previews, aligns the pages, returns changed regions with a red/green overlay, and answers questions about a selected change using a local Ollama vision model. Supporting-document analysis is a later step.
+
+## Screenshots
+
+![Screenshot 1](screenshots/1.png)
+![Screenshot 2](screenshots/2.png)
+![Screenshot 3](screenshots/3.png)
 
 ## Repository layout
 
